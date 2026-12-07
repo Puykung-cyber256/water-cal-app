@@ -7,7 +7,7 @@
 
 const GDRIVE = {
   // ใส่ Client ID ตรงนี้ได้ (ถาวร) หรือผู้ใช้กรอกในแอป (เก็บใน localStorage)
-  CLIENT_ID: '',
+  CLIENT_ID: '615113322270-jme58ugb7kue4qo6oljs9e1c13dq8sgs.apps.googleusercontent.com',
   SCOPE: 'https://www.googleapis.com/auth/drive.appdata',
   FILE_NAME: 'racewater_jobs.json',
   GIS_SRC: 'https://accounts.google.com/gsi/client',
