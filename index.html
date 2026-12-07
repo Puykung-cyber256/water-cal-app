@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>คำนวณน้ำงานวิ่ง — Race Water Calculator</title>
+<meta name="description" content="เครื่องมือวางแผนปริมาณน้ำ เกลือแร่ แก้ว ผลไม้ และถังแช่น้ำแข็ง สำหรับงานวิ่ง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<!-- ══ TOP BAR ══ -->
+<header class="topbar">
+  <div class="tb-brand">
+    <div class="tb-icon">💧</div>
+    <div>
+      <div class="tb-title">คำนวณน้ำงานวิ่ง</div>
+      <div class="tb-sub">Race Water Calculator · v4</div>
+    </div>
+  </div>
+  <div class="tb-tabs">
+    <button class="tb-tab on" id="tab-race" onclick="showView('race')">📋 วางแผนจุดน้ำ</button>
+    <button class="tb-tab" id="tab-ice" onclick="showView('ice')">🧊 ถังแช่น้ำแข็ง</button>
+  </div>
+</header>
+
+<!-- ════════════════ VIEW: RACE ════════════════ -->
+<div class="view on" id="view-race">
+<div class="layout">
+
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar" id="sidebar">
+
+    <div class="sb-sec">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="sb-lbl" style="margin-bottom:0">ระยะทาง &amp; นักวิ่ง</div>
+        <button class="btn-reset" onclick="resetAll()" title="รีเซ็ตข้อมูลทั้งหมด">🔄 รีเซ็ต</button>
+      </div>
+      <div class="dist-list" id="dist-list"></div>
+      <button class="btn-add-dist" onclick="addDist()">＋ เพิ่มระยะทาง</button>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-lbl">บัฟเฟอร์น้ำดื่ม</div>
+      <div class="buf-sec-title">📊 บัฟเฟอร์รวม <small>(คน · น้ำ · แก้ว ทั้งหมด)</small></div>
+      <div class="buf-chips" id="buf-chips">
+        <div class="buf-chip active" data-val="0" onclick="setGBuf(this)">0%<span>ปกติ</span></div>
+        <div class="buf-chip" data-val="10" onclick="setGBuf(this)">+10%<span>&nbsp;</span></div>
+        <div class="buf-chip" data-val="15" onclick="setGBuf(this)">+15%<span>แนะนำ</span></div>
+        <div class="buf-chip" data-val="20" onclick="setGBuf(this)">+20%<span>&nbsp;</span></div>
+        <div class="buf-chip" data-val="30" onclick="setGBuf(this)">+30%<span>&nbsp;</span></div>
+      </div>
+      <input type="hidden" id="gbuf" value="0">
+
+      <div class="buf-sec-title" style="margin-top:12px">🥤 เพิ่มเฉพาะแก้วน้ำ <small>(คูณเพิ่มเติม)</small></div>
+      <div class="buf-chips" id="cup-buf-chips">
+        <div class="buf-chip active" data-val="1" onclick="setCupBuf(this)">×1<span>ปกติ</span></div>
+        <div class="buf-chip" data-val="1.5" onclick="setCupBuf(this)">×1.5<span>1.5 เท่า</span></div>
+        <div class="buf-chip" data-val="2" onclick="setCupBuf(this)">×2<span>2 เท่า</span></div>
+      </div>
+      <input type="hidden" id="cupbuf" value="1">
+
+      <div class="cupmode-box">
+        <div class="cupmode-head">โหมดคิดจำนวนขวดน้ำ เมื่อเพิ่มแก้ว</div>
+        <div class="cupmode-opts">
+          <label class="cupmode-opt sel" data-mode="volume">
+            <input type="radio" name="cupmode" value="volume" checked onchange="setCupMode('volume')">
+            <span><span class="t">คำนวณจากปริมาณจริง</span><span class="d">ขวดน้ำคิดจากจำนวนแก้วจริง × ขนาดแก้ว ÷ ปริมาตรขวด (ขวดเพิ่มตามแก้ว)</span></span>
+          </label>
+          <label class="cupmode-opt" data-mode="cuponly">
+            <input type="radio" name="cupmode" value="cuponly" onchange="setCupMode('cuponly')">
+            <span><span class="t">เพิ่มเฉพาะแก้ว</span><span class="d">เพิ่มเฉพาะจำนวนแก้ว ขวดน้ำคิดจากจำนวนนักวิ่งเหมือนเดิม</span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="sel-row" style="margin-top:10px">
+        <span class="sel-name">ขนาดแก้ว</span>
+        <select id="cup-size" onchange="calc()"></select>
+      </div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-lbl">🍶 น้ำดื่ม</div>
+      <div class="bottle-box">
+        <div class="bottle-box-title">ประเภทขวดน้ำ</div>
+        <div class="sel-row" style="margin-bottom:9px">
+          <span class="sel-name">เลือกขวด</span>
+          <select id="water-type" onchange="onWaterTypeChange()"></select>
+        </div>
+        <div class="bb-row">
+          <span class="bb-label">แก้วต่อขวด</span>
+          <input class="num-inp" type="number" id="water-cpb" value="10" min="1" max="99" inputmode="numeric">
+          <span class="inp-lbl">แก้ว</span>
+        </div>
+        <div class="bb-row">
+          <span class="bb-label">ขวดต่อแพ็ค</span>
+          <input class="num-inp" type="number" id="water-bpp" value="6" min="1" max="48" inputmode="numeric">
+          <span class="inp-lbl">ขวด</span>
+        </div>
+        <div class="bb-note" id="water-note"></div>
+      </div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-lbl">💧 เกลือแร่</div>
+      <div class="bottle-box">
+        <div class="bottle-box-title">ประเภทเกลือแร่</div>
+        <div class="sel-row" style="margin-bottom:9px">
+          <span class="sel-name">เลือกขวด</span>
+          <select id="elec-type" onchange="onElecTypeChange()"></select>
+        </div>
+        <div class="bb-row">
+          <span class="bb-label">แก้วต่อขวด</span>
+          <input class="num-inp" type="number" id="elec-cpb" value="2" min="1" max="99" inputmode="numeric">
+          <span class="inp-lbl">แก้ว</span>
+        </div>
+        <div class="bb-row">
+          <span class="bb-label">ขวดต่อแพ็ค</span>
+          <input class="num-inp" type="number" id="elec-bpp" value="24" min="1" max="99" inputmode="numeric">
+          <span class="inp-lbl">ขวด</span>
+        </div>
+        <div class="bb-note" id="elec-note"></div>
+      </div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-lbl">🍊 ผลไม้</div>
+      <div class="svc-toggle">
+        <label class="toggle-sw"><input type="checkbox" id="has-fruit" checked onchange="calc()"><span class="slider"></span></label>
+        <span>มีบริการผลไม้ในงาน</span>
+      </div>
+      <div style="font-size:11px;color:var(--text3);margin-top:4px">เปิด/ปิดผลไม้รายจุดได้ที่การ์ดจุดน้ำ →</div>
+    </div>
+
+    <div class="sb-sec">
+      <div class="sb-lbl">💾 งานที่บันทึกไว้</div>
+      <div class="save-row">
+        <button class="save-btn" onclick="openSaveNewModal()">💾 บันทึกเป็น</button>
+        <button class="save-btn teal" onclick="openSaveOverModal()">🔄 บันทึกทับ</button>
+      </div>
+      <div class="save-row">
+        <button class="save-btn blue" onclick="importJSON()">📂 นำเข้า JSON</button>
+        <button class="save-btn amber" onclick="exportCurrentJSON()">⬇ สำรอง JSON</button>
+      </div>
+      <div class="job-list" id="job-list"></div>
+    </div>
+
+    <div class="sb-foot">คำนวณน้ำงานวิ่ง · v4</div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+    <div class="page-title">สรุปการจัดงานวิ่ง</div>
+    <div class="page-sub" id="page-sub">กำลังคำนวณ...</div>
+
+    <div class="sum-grid" id="sum-grid"></div>
+
+    <div class="sec-block">
+      <div class="sec-head">
+        <div class="sec-title"><span class="sec-dot"></span>จุดน้ำ — กำหนดเองทุกจุด</div>
+        <div class="btn-row">
+          <button class="btn btn-amber" onclick="exportXlsx()">⬇ Excel</button>
+          <button class="btn btn-teal" onclick="exportCSV()">📄 CSV</button>
+          <button class="btn btn-ghost" onclick="window.print()">🖨 พิมพ์</button>
+        </div>
+      </div>
+      <div class="cp-list" id="cp-list"></div>
+      <button class="btn-add-cp" onclick="addCP()">＋ เพิ่มจุดน้ำ</button>
+    </div>
+
+    <div class="sec-block sec-block-table">
+      <div class="sec-head"><div class="sec-title"><span class="sec-dot" style="background:var(--amber)"></span>ตารางสรุปทุกจุด</div></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr>
+            <th>จุด</th><th>กม.</th><th>ชื่อจุด</th><th>ระยะที่ผ่าน</th><th>นักวิ่ง</th><th>บริการ</th>
+            <th>แก้วน้ำ</th><th id="th-wb">ขวดน้ำ</th><th id="th-wp">แพ็คน้ำ</th>
+            <th>แก้วเกลือแร่</th><th id="th-eb">ขวดเกลือแร่</th><th id="th-ep">แพ็คเกลือแร่</th>
+            <th>เจล</th><th>โต๊ะ</th><th>ถุงขยะ</th><th>ถังขยะ</th><th>ถาด+มีด</th>
+          </tr></thead>
+          <tbody id="tbody"></tbody>
+          <tfoot id="tfoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="sec-block">
+      <div class="sec-head"><div class="sec-title"><span class="sec-dot" style="background:var(--teal)"></span>อุปกรณ์รวมทั้งหมด</div></div>
+      <div class="eq-grid" id="eq-grid"></div>
+    </div>
+  </main>
+</div>
+</div>
+
+<!-- ════════════════ VIEW: ICE TANK ════════════════ -->
+<div class="view" id="view-ice">
+  <main class="main">
+    <div class="ice-wrap">
+      <div class="page-title">🧊 ถังแช่น้ำแข็ง</div>
+      <div class="ice-intro">เลือกขนาดถังแช่ เพื่อดูว่าจะแช่ขวดน้ำได้กี่ขวดต่อถัง (ค่าสำเร็จรูปรวมพื้นที่น้ำแข็งแล้ว) — ปรับตัวเลขให้ตรงกับถังจริงของคุณได้ และใส่จำนวนถังที่มีเพื่อสรุปยอดรวม</div>
+
+      <div class="ice-controls">
+        <div class="ice-field">
+          <label>ขนาดถัง</label>
+          <div class="ice-sizes" id="ice-sizes"></div>
+        </div>
+        <div class="ice-field" id="ice-custom-field" style="display:none">
+          <label>ความจุ (ลิตร)</label>
+          <input class="ice-tanks-inp" type="number" id="ice-custom-l" value="150" min="1" max="2000" inputmode="numeric">
+        </div>
+        <div class="ice-field">
+          <label>จำนวนถังที่มี</label>
+          <input class="ice-tanks-inp" type="number" id="ice-tanks" value="1" min="1" max="999" inputmode="numeric">
+        </div>
+      </div>
+
+      <div class="ice-cards" id="ice-cards"></div>
+
+      <div class="ice-note" id="ice-note"></div>
+    </div>
+  </main>
+</div>
+
+<!-- ══ MOBILE BOTTOM NAV ══ -->
+<nav class="mob-nav" id="mob-nav">
+  <button class="mob-nav-btn" id="mob-btn-settings" onclick="mobShow('settings')"><span class="icon">⚙️</span>ตั้งค่า</button>
+  <button class="mob-nav-btn on" id="mob-btn-summary" onclick="mobShow('summary')"><span class="icon">📊</span>สรุปผล</button>
+  <button class="mob-nav-btn" id="mob-btn-ice" onclick="showView('ice')"><span class="icon">🧊</span>ถังแช่</button>
+</nav>
+
+<!-- Modals -->
+<div class="modal-bg" id="save-new-modal">
+  <div class="modal">
+    <div class="modal-title">💾 บันทึกเป็นงานใหม่</div>
+    <div class="modal-row">
+      <input class="modal-inp" id="save-name-inp" placeholder="ชื่องาน เช่น ทุ่งสะเดา 33K 2568" maxlength="60">
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="closeSaveModal()">ยกเลิก</button>
+      <button class="modal-btn modal-btn-ok" onclick="confirmSaveNew()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="save-over-modal">
+  <div class="modal">
+    <div class="modal-title">🔄 บันทึกทับงานที่มีอยู่</div>
+    <div style="font-size:12px;color:var(--text3);margin-bottom:10px">เลือกงานที่ต้องการบันทึกทับ</div>
+    <div class="modal-row">
+      <select class="modal-inp" id="save-over-select"><option value="">— เลือกงาน —</option></select>
+    </div>
+    <div class="modal-btns">
+      <button class="modal-btn modal-btn-cancel" onclick="closeSaveModal()">ยกเลิก</button>
+      <button class="modal-btn modal-btn-ok" onclick="confirmSaveOver()">บันทึกทับ</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
