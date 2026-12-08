@@ -214,7 +214,17 @@
   <main class="main">
     <div class="ice-wrap">
       <div class="page-title">🧊 ถังแช่น้ำแข็ง</div>
-      <div class="ice-intro">เลือกขนาดถังแช่ เพื่อดูว่าจะแช่ขวดน้ำได้กี่ขวดต่อถัง (ค่าสำเร็จรูปรวมพื้นที่น้ำแข็งแล้ว) — ปรับตัวเลขให้ตรงกับถังจริงของคุณได้ และใส่จำนวนถังที่มีเพื่อสรุปยอดรวม</div>
+
+      <div class="ice-mode-sw">
+        <button class="ice-mode-btn on" id="icemode-have" onclick="setIceMode('have')">
+          <span class="ic">🧊</span><span class="tx"><b>มีถัง → ดูได้กี่ขวด</b><i>รู้จำนวนถัง อยากรู้ว่าแช่ได้กี่ขวด</i></span>
+        </button>
+        <button class="ice-mode-btn" id="icemode-need" onclick="setIceMode('need')">
+          <span class="ic">💧</span><span class="tx"><b>มีขวด → ต้องใช้กี่ถัง</b><i>รู้จำนวนขวด อยากรู้ว่าต้องเตรียมกี่ถัง</i></span>
+        </button>
+      </div>
+
+      <div class="ice-intro" id="ice-intro"></div>
 
       <div class="ice-controls">
         <div class="ice-field">
@@ -225,13 +235,26 @@
           <label>ความจุ (ลิตร)</label>
           <input class="ice-tanks-inp" type="number" id="ice-custom-l" value="150" min="1" max="2000" inputmode="numeric">
         </div>
-        <div class="ice-field">
+        <div class="ice-field" id="ice-tanks-field">
           <label>จำนวนถังที่มี</label>
           <input class="ice-tanks-inp" type="number" id="ice-tanks" value="1" min="1" max="999" inputmode="numeric">
         </div>
       </div>
 
+      <div class="ice-need" id="ice-need" style="display:none">
+        <label class="ice-need-lbl">จำนวนขวดที่ต้องแช่ <span>(กรอกเฉพาะขนาดที่ใช้ — ช่องที่ไม่ใช้เว้นว่างได้)</span></label>
+        <div class="ice-need-grid">
+          <div class="ice-need-cell"><span>ขวด 600 ml</span>
+            <input class="ice-tanks-inp" type="number" id="ice-need-b600" min="0" max="999999" placeholder="0" inputmode="numeric"></div>
+          <div class="ice-need-cell"><span>ขวด 350 ml</span>
+            <input class="ice-tanks-inp" type="number" id="ice-need-b350" min="0" max="999999" placeholder="0" inputmode="numeric"></div>
+          <div class="ice-need-cell"><span>ขวด 1.5 L</span>
+            <input class="ice-tanks-inp" type="number" id="ice-need-b1500" min="0" max="999999" placeholder="0" inputmode="numeric"></div>
+        </div>
+      </div>
+
       <div class="ice-cards" id="ice-cards"></div>
+      <div class="ice-result" id="ice-result" style="display:none"></div>
 
       <div class="ice-note" id="ice-note"></div>
     </div>

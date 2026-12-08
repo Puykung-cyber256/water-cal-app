@@ -626,23 +626,34 @@ function mobShow(which){
 // ════════════════════════════════════════════════════════════
 // ICE TANK
 // ════════════════════════════════════════════════════════════
-let iceState = { size: 100, custom: false, customL: 150, tanks: 1, overrides: {} };
+let iceState = { mode:'have', size: 100, custom: false, customL: 150, tanks: 1, need:{ b600:0, b350:0, b1500:0 }, overrides: {} };
+
+const ICE_DEFS = [
+  { key:'b600',  cap:'ขวด 600 ml' },
+  { key:'b350',  cap:'ขวด 350 ml' },
+  { key:'b1500', cap:'ขวด 1.5 L' },
+];
 
 function loadIce(){
   try {
     const d = JSON.parse(localStorage.getItem(LS.ice) || 'null');
     if (d) iceState = Object.assign(iceState, d);
   } catch(e){}
+  if (!iceState.need) iceState.need = { b600:0, b350:0, b1500:0 };
+  if (!iceState.mode) iceState.mode = 'have';
 }
 function saveIce(){ try { localStorage.setItem(LS.ice, JSON.stringify(iceState)); } catch(e){} }
 
+// ขวดต่อถัง: ใช้ค่าสำเร็จรูป (preset) หรือประเมินเชิงเส้นสำหรับถังกำหนดเอง — override แก้ได้ทั้งคู่ (เก็บตามค่าลิตร)
 function iceRow(l){
   const base = ICE_TANK_PRESETS.find(p => p.l === l);
   const ov = iceState.overrides[l] || {};
-  if (base) return { b600: ov.b600 ?? base.b600, b350: ov.b350 ?? base.b350, b1500: ov.b1500 ?? base.b1500 };
-  // custom size → estimate
-  return { b600: Math.floor(l*ICE_TANK_PER_LITER.b600), b350: Math.floor(l*ICE_TANK_PER_LITER.b350), b1500: Math.floor(l*ICE_TANK_PER_LITER.b1500) };
+  const est = { b600: Math.floor(l*ICE_TANK_PER_LITER.b600), b350: Math.floor(l*ICE_TANK_PER_LITER.b350), b1500: Math.floor(l*ICE_TANK_PER_LITER.b1500) };
+  const def = base || est;
+  return { b600: ov.b600 ?? def.b600, b350: ov.b350 ?? def.b350, b1500: ov.b1500 ?? def.b1500 };
 }
+function _iceCurrentL(){ return iceState.custom ? toInt(iceState.customL,0) : iceState.size; }
+
 function renderIceSizes(){
   $('ice-sizes').innerHTML = ICE_TANK_PRESETS.map(p =>
     `<button class="ice-size ${!iceState.custom && iceState.size===p.l?'on':''}" onclick="iceSelect(${p.l})">${p.l} L</button>`).join('')
@@ -654,36 +665,50 @@ function renderIceSizes(){
 function iceSelect(l){
   if (l === 'custom'){ iceState.custom = true; }
   else { iceState.custom = false; iceState.size = l; }
-  saveIce(); renderIceSizes(); renderIceCards();
+  saveIce(); renderIceSizes(); renderIceOutput();
 }
-function _iceCurrentL(){ return iceState.custom ? toInt(iceState.customL,0) : iceState.size; }
+
+// ── สลับโหมด: 'have' (มีถัง→ดูขวด) / 'need' (มีขวด→ดูถัง) ──
+function setIceMode(m){ iceState.mode = m; saveIce(); renderIceModeUI(); }
+function renderIceModeUI(){
+  const need = iceState.mode === 'need';
+  $('icemode-have').classList.toggle('on', !need);
+  $('icemode-need').classList.toggle('on', need);
+  $('ice-tanks-field').style.display = need ? 'none' : '';
+  $('ice-need').style.display   = need ? '' : 'none';
+  $('ice-cards').style.display  = need ? 'none' : '';
+  $('ice-result').style.display = need ? '' : 'none';
+  $('ice-intro').innerHTML = need
+    ? 'เลือกขนาดถังที่จะใช้ แล้วกรอก <b>จำนวนขวดที่ต้องแช่</b> (เฉพาะขนาดที่ใช้ — ช่องที่ไม่ใช้เว้นว่างได้) ระบบจะบอกว่าต้องเตรียมถังกี่ใบ'
+    : 'เลือกขนาดถังและจำนวนถังที่มี เพื่อดูว่าแช่ขวดน้ำได้กี่ขวด (ค่าสำเร็จรูปรวมพื้นที่น้ำแข็งแล้ว) ปรับตัวเลขให้ตรงกับถังจริงได้';
+  renderIceOutput();
+}
+function renderIceOutput(){ if (iceState.mode === 'need') renderIceResult(); else renderIceCards(); }
+
+// ════ โหมด A: มีถัง → ดูได้กี่ขวด ════
 function renderIceCards(){
   const l = _iceCurrentL();
-  const row = iceRow(iceState.custom ? l : iceState.size);
+  const row = iceRow(l);
   const tanks = toInt(iceState.tanks,1) || 1;
-  const editable = !iceState.custom;
-  const defs = [
-    { key:'b600', cap:'ขวด 600 ml' }, { key:'b350', cap:'ขวด 350 ml' }, { key:'b1500', cap:'ขวด 1.5 L' },
-  ];
-  $('ice-cards').innerHTML = defs.map(d => {
+  $('ice-cards').innerHTML = ICE_DEFS.map(d => {
     const per = row[d.key];
     return `<div class="ice-card">
       <div class="cap">${d.cap}</div>
       <div class="big" id="ice-big-${d.key}">${fmt(per*tanks)}</div>
       <div class="per" id="ice-per-${d.key}">${fmt(per)} ขวด/ถัง × ${fmt(tanks)} ถัง</div>
-      ${editable ? `<div class="edit-row">
+      <div class="edit-row">
         <label>ปรับค่า/ถัง:</label>
         <input class="ice-edit-inp" type="number" min="0" max="9999" value="${per}" inputmode="numeric"
           oninput="iceEdit('${d.key}',this.value)">
-      </div>` : `<div class="edit-row"><label>ประเมินจากความจุ (ปรับไม่ได้)</label></div>`}
+      </div>
     </div>`;
   }).join('');
   $('ice-note').innerHTML = `ถังที่เลือก: <b>${fmt(l)} ลิตร</b> × ${fmt(tanks)} ถัง · ` +
     `ค่าเป็น <b>ค่าสำเร็จรูปรวมพื้นที่น้ำแข็งแล้ว</b> — ขวดเล็กแช่ได้มากกว่าขวดใหญ่ ` +
-    `${editable?'แก้ตัวเลข/ถังให้ตรงกับถังจริงของคุณได้ แล้วระบบจะจำค่าไว้':'ถังกำหนดเองประเมินแบบเชิงเส้น ใช้เป็นค่าประมาณ'}`;
+    `${ICE_TANK_PRESETS.some(p=>p.l===l)?'แก้ตัวเลข/ถังให้ตรงกับถังจริงของคุณได้ แล้วระบบจะจำค่าไว้':'ถังกำหนดเองประเมินแบบเชิงเส้น ปรับค่า/ถังเองได้ แล้วระบบจะจำค่าไว้'}`;
 }
 function iceEdit(key, val){
-  const l = iceState.size;
+  const l = _iceCurrentL();
   if (!iceState.overrides[l]) iceState.overrides[l] = {};
   iceState.overrides[l][key] = toInt(val, 0);
   saveIce();
@@ -692,12 +717,82 @@ function iceEdit(key, val){
   if (big) big.textContent = fmt(per*tanks);
   if (pe) pe.textContent = `${fmt(per)} ขวด/ถัง × ${fmt(tanks)} ถัง`;
 }
+
+// ════ โหมด B: มีขวด → ต้องใช้กี่ถัง (แยกถังตามขนาดขวด) ════
+function _iceResultData(){
+  const l = _iceCurrentL();
+  const row = iceRow(l);
+  let total = 0;
+  const rows = ICE_DEFS.map(d => {
+    const per = row[d.key] || 0;
+    const want = toInt(iceState.need[d.key], 0);
+    const tanks = (want > 0 && per > 0) ? Math.ceil(want / per) : 0;
+    total += tanks;
+    return { key:d.key, cap:d.cap, per, want, tanks };
+  });
+  return { l, rows, total, anyWant: rows.some(r => r.want > 0) };
+}
+function _iceTotalHtml(D){ return D.anyWant ? `${fmt(D.total)} <small>ถัง</small>` : '—'; }
+function renderIceResult(){
+  const D = _iceResultData();
+  const used = D.rows.filter(r => r.want > 0);
+  const bodyRows = used.map(r =>
+    `<tr>
+      <td class="c">${r.cap}</td>
+      <td class="e"><input class="ice-edit-inp" type="number" min="0" max="9999" value="${r.per}" inputmode="numeric" oninput="iceEditCap('${r.key}',this.value)"></td>
+      <td class="k" id="ice-rk-${r.key}">${fmt(r.want)} ÷ ${fmt(r.per)}</td>
+      <td class="t" id="ice-rt-${r.key}"><b>${fmt(r.tanks)}</b> ถัง</td>
+    </tr>`).join('');
+  $('ice-result').innerHTML =
+    `<div class="ice-res-head">
+      <div class="cap">ต้องเตรียมถังทั้งหมด</div>
+      <div class="big" id="ice-res-total">${_iceTotalHtml(D)}</div>
+      <div class="sub">ถัง <b>${fmt(D.l)} ลิตร</b> · แยกถังตามขนาดขวด</div>
+    </div>` +
+    (D.anyWant
+      ? `<table class="ice-res-tbl">
+          <thead><tr><th>ขนาดขวด</th><th>ขวด/ถัง</th><th>คิดจาก</th><th>จำนวนถัง</th></tr></thead>
+          <tbody>${bodyRows}</tbody>
+        </table>`
+      : `<div class="ice-res-empty">กรอกจำนวนขวดที่ต้องแช่ด้านบน แล้วระบบจะคำนวณจำนวนถังให้</div>`);
+  $('ice-note').innerHTML = `คิดแบบ <b>แยกถังตามขนาดขวด</b> (ไม่แช่ขวดคละขนาดในถังเดียว) · ` +
+    `จำนวนถัง = ปัดขึ้นจาก (จำนวนขวด ÷ ขวดต่อถัง) · ` +
+    `${ICE_TANK_PRESETS.some(p=>p.l===D.l)?'ปรับค่าขวด/ถังให้ตรงกับถังจริงได้':'ถังกำหนดเองประเมินแบบเชิงเส้น ปรับค่าขวด/ถังเองได้'} แล้วระบบจะจำค่าไว้`;
+}
+function _recalcIceResult(){
+  const D = _iceResultData();
+  const totalEl = $('ice-res-total');
+  if (totalEl) totalEl.innerHTML = _iceTotalHtml(D);
+  D.rows.forEach(r => {
+    const kEl = $('ice-rk-'+r.key), tEl = $('ice-rt-'+r.key);
+    if (kEl) kEl.textContent = `${fmt(r.want)} ÷ ${fmt(r.per)}`;
+    if (tEl) tEl.innerHTML = `<b>${fmt(r.tanks)}</b> ถัง`;
+  });
+}
+// กรอกจำนวนขวด → rebuild ตาราง (แถวอาจเพิ่ม/ลด) แต่ไม่เสียโฟกัส เพราะช่องกรอกอยู่คนละบล็อก
+function iceNeed(key, val){ iceState.need[key] = toInt(val, 0); saveIce(); renderIceResult(); }
+// แก้ค่าขวด/ถังในตารางผล → patch เฉพาะตัวเลข ไม่ rebuild (คงโฟกัสช่องที่พิมพ์)
+function iceEditCap(key, val){
+  const l = _iceCurrentL();
+  if (!iceState.overrides[l]) iceState.overrides[l] = {};
+  iceState.overrides[l][key] = toInt(val, 0);
+  saveIce();
+  _recalcIceResult();
+}
+
 function iceInit(){
   loadIce();
   renderIceSizes();
-  renderIceCards();
-  $('ice-tanks').addEventListener('input', e => { iceState.tanks = toInt(e.target.value,1); saveIce(); renderIceCards(); });
-  $('ice-custom-l').addEventListener('input', e => { iceState.customL = toInt(e.target.value,0); saveIce(); renderIceCards(); });
+  ICE_DEFS.forEach(d => {
+    const el = $('ice-need-'+d.key);
+    if (el){
+      el.value = iceState.need[d.key] ? iceState.need[d.key] : '';
+      el.addEventListener('input', ev => iceNeed(d.key, ev.target.value));
+    }
+  });
+  $('ice-tanks').addEventListener('input', e => { iceState.tanks = toInt(e.target.value,1); saveIce(); if (iceState.mode!=='need') renderIceCards(); });
+  $('ice-custom-l').addEventListener('input', e => { iceState.customL = toInt(e.target.value,0); saveIce(); renderIceOutput(); });
+  renderIceModeUI();
 }
 
 // ════ Input listeners (sidebar bottle inputs) ════════════════
