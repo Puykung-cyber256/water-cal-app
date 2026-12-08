@@ -68,18 +68,13 @@
         <div class="cupmode-opts">
           <label class="cupmode-opt sel" data-mode="volume">
             <input type="radio" name="cupmode" value="volume" checked onchange="setCupMode('volume')">
-            <span><span class="t">คำนวณจากปริมาณจริง</span><span class="d">ขวดน้ำคิดจากจำนวนแก้วจริง × ขนาดแก้ว ÷ ปริมาตรขวด (ขวดเพิ่มตามแก้ว)</span></span>
+            <span><span class="t">คำนวณจากปริมาณจริง</span><span class="d">ขวดน้ำคิดจากจำนวนแก้วจริง ÷ แก้วต่อขวด (ขวดเพิ่มตามแก้ว)</span></span>
           </label>
           <label class="cupmode-opt" data-mode="cuponly">
             <input type="radio" name="cupmode" value="cuponly" onchange="setCupMode('cuponly')">
             <span><span class="t">เพิ่มเฉพาะแก้ว</span><span class="d">เพิ่มเฉพาะจำนวนแก้ว ขวดน้ำคิดจากจำนวนนักวิ่งเหมือนเดิม</span></span>
           </label>
         </div>
-      </div>
-
-      <div class="sel-row" style="margin-top:10px">
-        <span class="sel-name">ขนาดแก้ว</span>
-        <select id="cup-size" onchange="calc()"></select>
       </div>
     </div>
 

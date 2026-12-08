@@ -32,12 +32,10 @@ function scheduleCalc(){
 
 // ════ Populate selects ═══════════════════════════════════════
 function initSelects(){
-  $('cup-size').innerHTML = CUP_SIZES.map(c => `<option value="${c.ml}">${c.label}</option>`).join('');
   $('water-type').innerHTML = Object.entries(WATER_PRESETS).map(([k,v]) =>
     `<option value="${k}">${v.ml>=1000?(v.ml/1000)+'L':v.ml+'ml'} — ${v.bpp} ขวด/แพ็ค${k==='custom'?' (กำหนดเอง)':''}</option>`).join('');
   $('elec-type').innerHTML = Object.entries(ELEC_PRESETS).map(([k,v]) =>
     `<option value="${k}">${v.label}${k==='custom'?' (กำหนดเอง)':''}</option>`).join('');
-  $('cup-size').value = '180';
 }
 
 // ════ Buffer / mode controls ═════════════════════════════════
@@ -74,7 +72,7 @@ function onElecTypeChange(){
 function updateNotes(wLabel, eLabel){
   const wCPB = toInt($('water-cpb').value,10), wBPP = toInt($('water-bpp').value,6);
   const eCPB = toInt($('elec-cpb').value,2), eBPP = toInt($('elec-bpp').value,24);
-  $('water-note').textContent = `📐 ${wLabel} · ${wCPB} แก้ว/ขวด · ${wBPP} ขวด/แพ็ค` + (cupMode==='volume'?' · โหมดปริมาณจริงคิดจากขนาดขวด':'');
+  $('water-note').textContent = `📐 ${wLabel} · ${wCPB} แก้ว/ขวด · ${wBPP} ขวด/แพ็ค · ขวด = ${cupMode==='volume'?'แก้ว':'นักวิ่ง'} ÷ ${wCPB}`;
   $('elec-note').textContent = `📐 ${eLabel} · ${eCPB} แก้ว/ขวด · ${eBPP} ขวด/แพ็ค`;
   $('th-wb').textContent = `ขวด(${wLabel})`;
   $('th-wp').textContent = `แพ็ค(${wLabel})`;
@@ -261,7 +259,6 @@ function computePoints(){
   const gBufPct  = toNum($('gbuf').value, 0);
   const gMult    = 1 + gBufPct / 100;
   const cupMult  = toNum($('cupbuf').value, 1) || 1;
-  const cupMl    = toNum($('cup-size').value, 180) || 180;
   const hasFruitG= $('has-fruit').checked;
   const wKey     = $('water-type').value, eKey = $('elec-type').value;
   const wPreset  = WATER_PRESETS[wKey] || WATER_PRESETS['1500_6'];
@@ -270,7 +267,6 @@ function computePoints(){
   const wBPP     = toInt($('water-bpp').value, wPreset.bpp) || 1;
   const eCPB     = toInt($('elec-cpb').value, ePreset.cpb) || 1;
   const eBPP     = toInt($('elec-bpp').value, ePreset.bpp) || 1;
-  const bottleMl = wPreset.ml || 1500;
   const wLabel   = wPreset.label, eLabel = ePreset.label;
 
   const points = checkpoints.map(cp => {
@@ -284,8 +280,11 @@ function computePoints(){
     const cupBase  = (cupMode === 'cuponly') ? runners : runnersWithBuf;
     const cups     = Math.round(cupBase * cupMult);
 
+    // ขวดน้ำ = จำนวนแก้ว ÷ แก้วต่อขวด (ทั้งสองโหมด) — ต่างกันแค่ "แก้ว" คิดจากอะไร
+    //   volume (ปริมาณจริง): ขวด = แก้วจริง ÷ แก้วต่อขวด  → ขวดเพิ่มตามแก้ว
+    //   cuponly (เพิ่มเฉพาะแก้ว): ขวด = นักวิ่ง+บัฟ ÷ แก้วต่อขวด → ขวดไม่ขยับตามตัวคูณแก้ว
     let waterBottles;
-    if (cupMode === 'volume') waterBottles = Math.ceil((cups * cupMl) / bottleMl);
+    if (cupMode === 'volume') waterBottles = Math.ceil(cups / wCPB);
     else                      waterBottles = Math.ceil(runnersWithBuf / wCPB);
     if (!isFinite(waterBottles) || waterBottles < 0) waterBottles = 0;
 
@@ -405,7 +404,7 @@ function calc(){
 function getSettings(){
   return {
     gbuf: $('gbuf').value, cupbuf: $('cupbuf').value, cupMode,
-    cupSize: $('cup-size').value, waterType: $('water-type').value,
+    waterType: $('water-type').value,
     waterCPB: $('water-cpb').value, waterBPP: $('water-bpp').value,
     elecType: $('elec-type').value, elecCPB: $('elec-cpb').value, elecBPP: $('elec-bpp').value,
     hasFruit: $('has-fruit').checked,
@@ -415,7 +414,6 @@ function applySettings(s){
   if (!s) return;
   $('gbuf').value = s.gbuf || '0';
   $('cupbuf').value = s.cupbuf || '1';
-  $('cup-size').value = s.cupSize || '180';
   $('water-type').value = s.waterType || '1500_6';
   $('water-cpb').value = s.waterCPB || 10;
   $('water-bpp').value = s.waterBPP || 6;
