@@ -279,7 +279,10 @@ function computePoints(){
     const distLabels = active.map(d => d.label);
     const distDisp = active.map(d => ({ text: (d.km > 0 ? fmtKm(d.km) : (d.label || '—')), idx: dists.indexOf(d) }));
     const runnersWithBuf = Math.round(runners * gMult);
-    const cups     = Math.round(runnersWithBuf * cupMult);
+    // โหมด "เพิ่มเฉพาะแก้ว" (cuponly): แก้วคิดจากนักวิ่งจริง ไม่บวกบัฟเฟอร์รวม (ไปเผื่อที่ขวดน้ำแล้ว)
+    // โหมด "ปริมาณจริง" (volume): แก้วคิดจากนักวิ่ง+บัฟเฟอร์รวม เพราะขวดน้ำคำนวณจากแก้ว
+    const cupBase  = (cupMode === 'cuponly') ? runners : runnersWithBuf;
+    const cups     = Math.round(cupBase * cupMult);
 
     let waterBottles;
     if (cupMode === 'volume') waterBottles = Math.ceil((cups * cupMl) / bottleMl);
